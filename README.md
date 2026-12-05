@@ -1,6 +1,6 @@
 # cen4802 Task Manager
 
-> This project allows you to create a task list and check off tasks once completed. This was created using Java Spring Boot to display content through the browser.
+> This Java Spring Boot task manager lets you add tasks, mark them complete or favorite, assign due dates, and delete them from a browser-based UI.
 
 ## Contact
 
@@ -10,6 +10,16 @@ Project Link: [https://github.com](https://github.com)
 
 ## Continuous Integration
 
-GitHub Actions runs the existing Gradle build for every push and pull request.
-The workflow compiles the application, runs the JUnit tests, packages the Spring
-Boot application as a JAR, and uploads the JAR as a workflow artifact.
+GitHub Actions runs the Gradle build and JUnit tests for every push and pull request,
+packages the Spring Boot application as a JAR, builds a Docker image, and runs an
+automated k6 performance test against that image. It uploads the JAR and
+performance summary as workflow artifacts. Pushes to `main` also publish the
+tested image to GitHub Container Registry.
+
+## Terraform Infrastructure as Code
+
+The project includes a local Docker-based Terraform configuration and a
+final-project implementation and recording guide:
+
+- [DevOps final project guide](DEVOPS_FINAL_PROJECT_GUIDE.md)
+- [Terraform configuration](terraform/)

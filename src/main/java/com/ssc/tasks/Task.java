@@ -1,11 +1,15 @@
 package com.ssc.tasks;
 
+import java.time.LocalDate;
+
 public class Task {
 
     private Long id;
     private String title;
     private boolean done = false;
     private boolean favorite = false;
+    private LocalDate dateAdded;
+    private LocalDate dueDate;
 
     public Task() {
     }
@@ -21,6 +25,15 @@ public class Task {
         this.title = title;
         this.done = done;
         this.favorite = favorite;
+    }
+
+    public Task(Long id, String title, boolean done, boolean favorite, LocalDate dateAdded, LocalDate dueDate) {
+        this.id = id;
+        this.title = title;
+        this.done = done;
+        this.favorite = favorite;
+        this.dateAdded = dateAdded;
+        this.dueDate = dueDate;
     }
 
     public Long getId() {
@@ -53,5 +66,21 @@ public class Task {
 
     public void setFavorite(boolean favorite) {
         this.favorite = favorite;
+    }
+
+    public LocalDate getDateAdded() {
+        return dateAdded;
+    }
+
+    public void setDateAdded(LocalDate dateAdded) {
+        this.dateAdded = dateAdded;
+    }
+
+    public LocalDate getDueDate() {
+        return dueDate;
+    }
+
+    public void setDueDate(LocalDate dueDate) {
+        this.dueDate = dueDate;
     }
 }

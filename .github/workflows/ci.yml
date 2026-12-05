@@ -42,6 +42,49 @@ jobs:
           IMAGE: ghcr.io/jesseemerson7/tasks:${{ github.sha }}
         run: docker build --tag "$IMAGE" .
 
+      - name: Start application for performance test
+        env:
+          IMAGE: ghcr.io/jesseemerson7/tasks:${{ github.sha }}
+        run: |
+          docker network create tasks-performance
+          docker run --detach --name tasks-performance-app --network tasks-performance --publish 8080:8080 "$IMAGE"
+
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8080/api/tasks > /dev/null; then
+              echo "Application is ready for the performance test."
+              exit 0
+            fi
+            sleep 2
+          done
+
+          docker logs tasks-performance-app
+          exit 1
+
+      - name: Run automated performance test
+        run: |
+          mkdir -p "$RUNNER_TEMP/k6-results"
+          docker run --rm --network tasks-performance \
+            --volume "$GITHUB_WORKSPACE/performance:/scripts:ro" \
+            --volume "$RUNNER_TEMP/k6-results:/results" \
+            --env BASE_URL=http://tasks-performance-app:8080 \
+            grafana/k6:0.54.0 run \
+            --summary-export=/results/summary.json \
+            /scripts/tasks-load-test.js
+
+      - name: Upload performance test summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-test-summary
+          path: ${{ runner.temp }}/k6-results/summary.json
+          if-no-files-found: ignore
+
+      - name: Clean up performance test containers
+        if: always()
+        run: |
+          docker rm --force tasks-performance-app || true
+          docker network rm tasks-performance || true
+
       - name: Log in to GitHub Container Registry
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v3

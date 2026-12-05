@@ -26,6 +26,7 @@
 
         form {
             display: flex;
+            align-items: center;
             gap: 10px;
             margin-bottom: 20px;
         }
@@ -36,6 +37,19 @@
             font-size: 16px;
             border: 1px solid #d1d5db;
             border-radius: 8px;
+        }
+
+        #taskInput {
+            min-width: 120px;
+        }
+
+        .due-date-label {
+            white-space: nowrap;
+            font-size: 14px;
+        }
+
+        #dueDate {
+            flex: 0 0 auto;
         }
 
         button {
@@ -84,11 +98,25 @@
         .task-content {
             display: flex;
             align-items: center;
+            min-width: 0;
+        }
+
+        .task-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .task-dates {
+            color: #64748b;
+            font-size: 13px;
         }
 
         .task-actions {
             display: flex;
             align-items: center;
+            gap: 4px;
         }
 
         .favorite-button {
@@ -103,6 +131,24 @@
             color: #eab308;
         }
 
+        .delete-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            color: #64748b;
+            padding: 8px;
+        }
+
+        .delete-button:hover {
+            color: #b91c1c;
+        }
+
+        .delete-button svg {
+            width: 18px;
+            height: 18px;
+        }
+
         .task-done .task-title {
             text-decoration: line-through;
             color: #64748b;
@@ -113,6 +159,16 @@
             margin-bottom: 12px;
             min-height: 20px;
         }
+
+        @media (max-width: 640px) {
+            form {
+                flex-wrap: wrap;
+            }
+
+            #taskInput {
+                flex-basis: 100%;
+            }
+        }
     </style>
 </head>
 <body>
@@ -122,6 +178,8 @@
 
         <form id="taskForm">
             <input id="taskInput" type="text" placeholder="Add a task..." aria-label="Task title">
+            <label class="due-date-label" for="dueDate">Due date</label>
+            <input id="dueDate" type="date" aria-label="Due date (optional)">
             <button class="primary" type="submit">Add</button>
         </form>
 
@@ -133,8 +191,19 @@
     <script>
         const taskForm = document.getElementById('taskForm');
         const taskInput = document.getElementById('taskInput');
+        const dueDateInput = document.getElementById('dueDate');
         const taskList = document.getElementById('taskList');
         const errorBox = document.getElementById('error');
+
+        function formatDate(dateString) {
+            if (!dateString) {
+                return 'Not recorded';
+            }
+
+            const [year, month, day] = dateString.split('-').map(Number);
+            return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
+                .format(new Date(year, month - 1, day));
+        }
 
         async function loadTasks() {
             const response = await fetch('/api/tasks');
@@ -161,6 +230,15 @@
                 const text = document.createElement('span');
                 text.className = 'task-title';
                 text.textContent = task.title;
+
+                const dates = document.createElement('span');
+                dates.className = 'task-dates';
+                dates.textContent = `Added ${formatDate(task.dateAdded)} | Due ${task.dueDate ? formatDate(task.dueDate) : 'Not set'}`;
+
+                const copy = document.createElement('div');
+                copy.className = 'task-copy';
+                copy.appendChild(text);
+                copy.appendChild(dates);
 
                 const actions = document.createElement('div');
                 actions.className = 'task-actions';
@@ -190,6 +268,43 @@
                     await loadTasks();
                 });
 
+                const deleteButton = document.createElement('button');
+                deleteButton.className = 'delete-button';
+                deleteButton.type = 'button';
+                deleteButton.setAttribute('aria-label', `Delete "${task.title}"`);
+                deleteButton.title = 'Delete task';
+
+                const deleteIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                deleteIcon.setAttribute('viewBox', '0 0 24 24');
+                deleteIcon.setAttribute('fill', 'none');
+                deleteIcon.setAttribute('stroke', 'currentColor');
+                deleteIcon.setAttribute('stroke-width', '2');
+                deleteIcon.setAttribute('stroke-linecap', 'round');
+                deleteIcon.setAttribute('stroke-linejoin', 'round');
+                deleteIcon.setAttribute('aria-hidden', 'true');
+
+                const deletePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                deletePath.setAttribute('d', 'M3 6h18M8 6V4h8v2m-11 0 1 14h12l1-14M10 11v5m4-5v5');
+                deleteIcon.appendChild(deletePath);
+                deleteButton.appendChild(deleteIcon);
+
+                deleteButton.addEventListener('click', async () => {
+                    if (!window.confirm(`Delete "${task.title}"?`)) {
+                        return;
+                    }
+
+                    const response = await fetch(`/api/tasks/${task.id}`, { method: 'DELETE' });
+
+                    if (!response.ok) {
+                        const error = await response.text();
+                        errorBox.textContent = error || 'Could not delete task.';
+                        return;
+                    }
+
+                    errorBox.textContent = '';
+                    await loadTasks();
+                });
+
                 checkbox.addEventListener('change', async () => {
                     const endpoint = task.done ? `/api/tasks/${task.id}/undone` : `/api/tasks/${task.id}/done`;
                     const response = await fetch(endpoint, { method: 'PUT' });
@@ -206,9 +321,10 @@
                 });
 
                 content.appendChild(checkbox);
-                content.appendChild(text);
+                content.appendChild(copy);
                 li.appendChild(content);
                 actions.appendChild(favoriteButton);
+                actions.appendChild(deleteButton);
                 li.appendChild(actions);
                 taskList.appendChild(li);
             });
@@ -228,11 +344,12 @@
             const response = await fetch('/api/tasks', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title })
+                body: JSON.stringify({ title, dueDate: dueDateInput.value || null })
             });
 
             if (response.ok) {
                 taskInput.value = '';
+                dueDateInput.value = '';
                 await loadTasks();
             } else {
                 const error = await response.text();

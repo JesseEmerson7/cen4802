@@ -7,3 +7,8 @@ out
 .project
 .classpath
 *.log
+*.jfr
+*.tar
+logs
+terraform
+TERRAFORM_ASSIGNMENT_GUIDE.md
