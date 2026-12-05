@@ -1,13 +1,17 @@
 package com.ssc.tasks;
 
+import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,11 +46,29 @@ public class TaskController {
         long nextId = tasks.stream().mapToLong(existingTask -> existingTask.getId() == null ? 0 : existingTask.getId())
                 .max().orElse(0L) + 1;
 
-        Task newTask = new Task(nextId, taskRequest.getTitle().trim(), false);
+        Task newTask = new Task(nextId, taskRequest.getTitle().trim(), false, false, LocalDate.now(),
+                taskRequest.getDueDate());
         tasks.add(newTask);
         taskStorageService.saveTasks(tasks);
         logger.info("Created task id={} title='{}'", newTask.getId(), newTask.getTitle());
         return newTask;
+    }
+
+    @DeleteMapping("/tasks/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteTask(@PathVariable Long id) {
+        List<Task> tasks = taskStorageService.loadTasks();
+        Task task = tasks.stream()
+                .filter(existingTask -> existingTask.getId() != null && existingTask.getId().equals(id))
+                .findFirst()
+                .orElseThrow(() -> {
+                    logger.warn("Cannot delete task id={} because it was not found", id);
+                    return new IllegalArgumentException("Task not found: " + id);
+                });
+
+        tasks.remove(task);
+        taskStorageService.saveTasks(tasks);
+        logger.info("Deleted task id={}", id);
     }
 
     @PutMapping("/tasks/{id}/done")

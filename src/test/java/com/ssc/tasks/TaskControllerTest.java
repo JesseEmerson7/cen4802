@@ -2,6 +2,7 @@ package com.ssc.tasks;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -9,6 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -37,13 +39,27 @@ class TaskControllerTest {
 
         TaskRequest request = new TaskRequest();
         request.setTitle("  Write tests  ");
+        request.setDueDate(LocalDate.of(2026, 12, 31));
 
         Task result = controller.addTask(request);
 
         assertEquals(4L, result.getId());
         assertEquals("Write tests", result.getTitle());
         assertFalse(result.isDone());
+        assertEquals(LocalDate.now(), result.getDateAdded());
+        assertEquals(LocalDate.of(2026, 12, 31), result.getDueDate());
         verify(storageService).saveTasks(tasks);
+    }
+
+    @Test
+    void shouldAllowTaskWithoutDueDate() {
+        TaskRequest request = new TaskRequest();
+        request.setTitle("No due date");
+
+        Task result = controller.addTask(request);
+
+        assertNull(result.getDueDate());
+        assertEquals(LocalDate.now(), result.getDateAdded());
     }
 
     // Verifies that the controller rejects a task request with a blank title.
@@ -102,6 +118,25 @@ class TaskControllerTest {
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
                 () -> controller.markTaskFavorite(99L));
+
+        assertEquals("Task not found: 99", exception.getMessage());
+    }
+
+    @Test
+    void shouldDeleteTaskAndSaveUpdatedList() {
+        tasks.add(new Task(1L, "Remove this task", false));
+
+        controller.deleteTask(1L);
+
+        assertTrue(tasks.isEmpty());
+        verify(storageService).saveTasks(tasks);
+    }
+
+    @Test
+    void shouldRejectDeletingUnknownTaskId() {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> controller.deleteTask(99L));
 
         assertEquals("Task not found: 99", exception.getMessage());
     }

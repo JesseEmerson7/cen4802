@@ -39,3 +39,10 @@ out/
 tasks-monitoring.tar
 *.jfr
 logs/
+
+### Terraform generated files ###
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/*.tfplan
+terraform/terraform.tfvars

@@ -25,8 +25,8 @@ public class TaskStorageService {
     @Value("${task.storage.file:tasks.json}")
     private String storageFile;
 
-    public TaskStorageService() {
-        this.objectMapper = new ObjectMapper();
+    public TaskStorageService(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
     }
 
     public synchronized List<Task> loadTasks() {
